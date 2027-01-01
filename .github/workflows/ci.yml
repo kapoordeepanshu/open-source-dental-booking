@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, types, unit tests and build
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
+
+  demo:
+    name: Demo stack tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:db
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  supabase:
+    name: Real Supabase stack tests
+    runs-on: ubuntu-latest
+    env:
+      APP_URL: http://localhost:3000
+      LINK_SECRET: link-secret-for-ci-only-0123456789abcdef
+      CRON_SECRET: cron-secret-for-ci-only
+      RESEND_API_KEY: re_test
+      EMAIL_FROM: Clinic <bookings@clinic.example>
+      RESEND_WEBHOOK_SECRET: whsec_dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=
+      RESEND_BASE_URL: http://127.0.0.1:3510
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start Supabase
+        run: npx supabase start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,mailpit
+      - name: Read the local addresses and keys
+        run: |
+          npx supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            --override-name auth.secret_key=SUPABASE_SECRET_KEY \
+            --override-name db.url=TEST_DATABASE_URL \
+            | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY|TEST_DATABASE_URL)=' | tr -d '"' >> "$GITHUB_ENV"
+      - name: Database and access rule tests
+        run: npm run test:db
+      - name: Back to the demo data
+        run: npx supabase db reset
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Create an admin and browser tests
+        run: |
+          npm run create-admin -- owner@clinic.example "Clinic Owner" | grep "/staff/set-password?type=invite"
+          npm run create-admin -- owner@clinic.example | grep "/staff/set-password?type="
+          npm start > app.log 2>&1 &
+          E2E_BASE_URL=http://localhost:3000 \
+          E2E_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
+          E2E_SUPABASE_SECRET_KEY="$SUPABASE_SECRET_KEY" \
+          npm run test:e2e
+      - name: The five-minute schedule can be installed twice
+        run: |
+          for i in 1 2; do psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/schedule.sql; done
+          test "$(psql "$TEST_DATABASE_URL" -Atc "select count(*) from cron.job where jobname = 'dental-booking'")" = 1
+      - if: failure()
+        run: cat app.log || true

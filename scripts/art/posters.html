@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Posters</title></head><body><canvas id="c"></canvas>
+<script type="module">
+import { createMouth } from "/src/lib/mouth.ts";
+const mouth = createMouth(document.getElementById("c"), await (await fetch("/teeth/teeth.bin")).arrayBuffer(), { keep: true });
+window.poster = (area, width, height) => {
+  mouth.resize(width, height, 1);
+  const seated = area !== "tooth";
+  Object.assign(mouth.state, { seated: +seated, rise: +seated, turn: mouth.turnFor(seated ? area : "all") });
+  const lit = mouth.lights(seated ? area : "all");
+  mouth.teeth.forEach((t, i) => (t.lit = +lit[i]));
+  mouth.render();
+  return document.getElementById("c").toDataURL("image/webp", 0.9);
+};
+</script></body></html>

@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* The colours come from the treatment room: enamel white, gum pink, and the
+   blue left by the marking paper a dentist has you bite on. Blue always means
+   "chosen" or "do this". */
+@theme {
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --color-ink: #14203b;
+  --color-soft: #51607a;
+  --color-line: #d5dce6;
+  --color-edge: #8492a9;
+  --color-mist: #f2f5f9;
+  --color-mark: #2347c5;
+  --color-mark-deep: #1a3699;
+  --color-mark-pale: #e6ecfb;
+  --color-gum: #f4bfb5;
+  --color-gum-pale: #fdf0ed;
+  --color-good: #17664f;
+  --color-good-pale: #e2f3ed;
+  --color-wait: #7a4d00;
+  --color-wait-pale: #fdf0d3;
+  --color-bad: #a62b26;
+  --color-bad-pale: #fbe9e7;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.15;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  summary,
+  label:has(input[type="radio"], input[type="checkbox"]),
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-mark);
+    outline-offset: 2px;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 0.5rem;
+    background: #fff;
+    font-weight: 600;
+    text-align: center;
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+  .btn:hover {
+    background: var(--color-mist);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-big {
+    min-height: 3.5rem;
+    padding-inline: 1.625rem;
+    border-radius: 999px;
+    font-size: 1.125rem;
+  }
+  .btn-main {
+    border-color: var(--color-mark);
+    background: var(--color-mark);
+    color: #fff;
+  }
+  .btn-main:hover {
+    border-color: var(--color-mark-deep);
+    background: var(--color-mark-deep);
+  }
+  .btn-bad {
+    border-color: var(--color-bad);
+    color: var(--color-bad);
+  }
+  .btn-bad:hover {
+    background: var(--color-bad-pale);
+  }
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 0.5rem;
+    background: #fff;
+    font-size: 1rem;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-bad);
+  }
+  textarea.field {
+    min-height: 6rem;
+  }
+  .link {
+    color: var(--color-mark);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .panel {
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
